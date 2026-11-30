@@ -93,13 +93,16 @@
       );
     });
     // e.g. { platform: 'iphone', heard_from: 'tiktok' }; null if unanswered.
-    const answers = () =>
-      Object.fromEntries(
+    // A form for one phone (the iPhone list) says so with data-platform.
+    const answers = () => ({
+      ...Object.fromEntries(
         groups.map((group) => [
           group.dataset.field,
           group.querySelector('.chip[aria-pressed="true"]')?.dataset.value || null,
         ]),
-      );
+      ),
+      ...(form.dataset.platform ? { platform: form.dataset.platform } : {}),
+    });
     const clearAnswers = () =>
       form.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
 
@@ -194,7 +197,7 @@
           form.reset();
           clearAnswers();
           show(
-            `You're on the list. We'll ${contact.email ? 'email' : 'text'} you once when Kyeremi launches.`,
+            `You're on the list. We'll ${contact.email ? 'email' : 'text'} you once when Kyeremi ${platform === 'iphone' ? 'is on iPhone' : 'launches'}.`,
             'success',
           );
           if (platform !== 'iphone') showOffer(contact);
@@ -343,12 +346,12 @@
 })();
 
 
-// Floating "Join the waitlist" button: visible once the hero form has
-// scrolled away, hidden again while any waitlist form is on screen.
+// Floating "Get it on Google Play" button: visible once the hero has
+// scrolled away, hidden again while the iPhone sign-up is on screen.
 (() => {
   const cta = document.querySelector('.float-cta');
   const forms = document.querySelectorAll('form.waitlist');
-  if (!cta || !forms.length || !('IntersectionObserver' in window)) return;
+  if (!cta || !('IntersectionObserver' in window)) return;
   const visible = new Set();
   let pastHero = false;
   const update = () => {
@@ -357,15 +360,11 @@
     cta.setAttribute('aria-hidden', show ? 'false' : 'true');
     cta.tabIndex = show ? 0 : -1;
   };
-  new IntersectionObserver((entries) => {
-    entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
-    update();
-  }).observe(forms[0]);
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
     update();
   });
-  forms.forEach((f, i) => i > 0 && io.observe(f));
+  forms.forEach((f) => io.observe(f));
   const hero = document.querySelector('.hero');
   if (hero) {
     new IntersectionObserver(([e]) => {
